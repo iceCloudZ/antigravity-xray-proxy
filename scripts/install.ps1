@@ -73,7 +73,7 @@ if (-not $PSBoundParameters.ContainsKey("ResidentialSocksPort")    -and $envMap[
 if (-not $PSBoundParameters.ContainsKey("ResidentialHttpPort")     -and $envMap["RESIDENTIAL_HTTP_PORT"])     { $ResidentialHttpPort     = [int]$envMap["RESIDENTIAL_HTTP_PORT"] }
 if (-not $PSBoundParameters.ContainsKey("Residential") -and $envMap["RESIDENTIAL"] -in @("1", "true", "yes")) { $Residential = $true }
 if (-not $PSBoundParameters.ContainsKey("ResidentialGoogle") -and $envMap["RESIDENTIAL_GOOGLE"] -in @("1", "true", "yes")) { $ResidentialGoogle = $true }
-if ($ResidentialGoogle) { $Residential = $true }   # Google 白名单走住宅出口，依赖 resi 出站
+if ($ResidentialGoogle) { $Residential = $true }   # routing Google via the residential exit depends on the resi outbound
 $resiGoogleOutbound = if ($ResidentialGoogle) { "resi" } else { "proxy" }
 
 foreach ($req in @(
@@ -87,13 +87,44 @@ foreach ($req in @(
     }
 }
 
-# 2. Prepare InstallDir and download xray.exe if missing
+# 2. Prepare InstallDir and get xray.exe: existing -> bundled zip -> GitHub Releases
 if (-not (Test-Path $InstallDir)) {
     New-Item -ItemType Directory -Path $InstallDir -Force | Out-Null
 }
 $XrayExe = Join-Path $InstallDir "xray.exe"
 
-if (-not (Test-Path $XrayExe) -and -not $SkipDownload) {
+# vendor\ carries a pinned official Xray release for networks where GitHub Releases downloads
+# fail. It is used only when vendor\SHA256SUMS matches, and only when xray.exe is missing.
+$BundledZip = Join-Path $RepoRoot "vendor\Xray-windows-64.zip"
+function Install-BundledXray {
+    $sums = Join-Path $RepoRoot "vendor\SHA256SUMS"
+    if (-not (Test-Path $sums)) { throw "Bundled Xray zip has no vendor\SHA256SUMS; refusing to use it." }
+    $line = Get-Content $sums | Where-Object { $_ -match 'Xray-windows-64\.zip\s*$' } | Select-Object -First 1
+    if (-not $line) { throw "vendor\SHA256SUMS has no entry for Xray-windows-64.zip" }
+    $expected = (@($line -split '\s+' | Where-Object { $_ })[0]).ToLower()
+    $actual = (Get-FileHash $BundledZip -Algorithm SHA256).Hash.ToLower()
+    if ($actual -ne $expected) { throw "Bundled Xray zip hash mismatch: expected $expected, got $actual" }
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $archive = [System.IO.Compression.ZipFile]::OpenRead($BundledZip)
+    try {
+        $entry = $archive.GetEntry("xray.exe")
+        if (-not $entry) { throw "xray.exe is missing from the bundled zip" }
+        [System.IO.Compression.ZipFileExtensions]::ExtractToFile($entry, $XrayExe, $true)
+        $license = $archive.GetEntry("LICENSE")
+        if ($license) {
+            [System.IO.Compression.ZipFileExtensions]::ExtractToFile($license, (Join-Path $InstallDir "XRAY-LICENSE.txt"), $true)
+        }
+    } finally {
+        $archive.Dispose()
+    }
+}
+
+if (-not (Test-Path $XrayExe) -and (Test-Path $BundledZip)) {
+    Write-Host "[1/6] Extracting bundled Xray (vendor\Xray-windows-64.zip)..." -ForegroundColor Cyan
+    Install-BundledXray
+    Write-Host "      SHA256 matches vendor\SHA256SUMS" -ForegroundColor Green
+    Write-Host "      Installed Xray to $XrayExe" -ForegroundColor Green
+} elseif (-not (Test-Path $XrayExe) -and -not $SkipDownload) {
     Write-Host "[1/6] Downloading latest Xray-windows-64.zip from GitHub Releases..." -ForegroundColor Cyan
     $release = Invoke-RestMethod -Uri "https://api.github.com/repos/XTLS/Xray-core/releases/latest" -Headers @{ "User-Agent" = "antigravity-xray-proxy" }
     $asset = $release.assets | Where-Object { $_.name -eq "Xray-windows-64.zip" } | Select-Object -First 1

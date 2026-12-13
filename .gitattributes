@@ -1,0 +1,4 @@
+# Keep the vendored release byte-identical: no line-ending conversion, no diff/merge.
+vendor/*.zip binary
+# The checksum file is read by scripts on Windows and Linux; keep it LF everywhere.
+vendor/SHA256SUMS text eol=lf
