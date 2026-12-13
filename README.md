@@ -21,6 +21,7 @@
 | `docs/residential-egress.md` | 住宅出口完整说明（架构/部署/运维） |
 | `tools/pw_hk.py` | Playwright 香港环境（时区/语言/WebRTC） |
 | `tools/verify-egress.sh` | 出口 IP 与纯净度验收脚本 |
+| `vendor/` | 随仓库附带的官方 Xray 发布包（v26.11.9）与校验文件，见 [`vendor/README.md`](vendor/README.md) |
 
 ## 快速部署（方式一：命令行传参）
 
@@ -41,6 +42,14 @@ Copy-Item .env.example .env
 # 编辑 .env 填入节点参数
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
+
+## Xray 从哪里来
+
+安装脚本按这个顺序取 `xray.exe`：
+
+1. 安装目录里已有 → 直接用。
+2. 仓库自带 `vendor\Xray-windows-64.zip`（官方 v26.11.9 发布包，未修改）→ 校验 `vendor\SHA256SUMS` 后解压出 `xray.exe`。这一步不联网，适合 GitHub Releases 下载不通的网络。
+3. 都没有 → 从 GitHub Releases 下载最新版（加了 `-SkipDownload` 则直接报错）。
 
 ## 参数列表
 

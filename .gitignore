@@ -8,3 +8,5 @@ geoip.dat
 geosite.dat
 *.log
 *.zip
+# the pinned official Xray release shipped with the repo (see vendor/README.md)
+!vendor/Xray-windows-64.zip
