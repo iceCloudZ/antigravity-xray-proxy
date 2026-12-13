@@ -1,0 +1,17 @@
+{
+  "_comment": "Xray 26.x 起 freedom 默认阻断私有/回环地址。链式出站目标为服务器自身 127.0.0.1:1080-1082，需要两处放行。",
+  "routing_rule_to_prepend": {
+    "type": "field",
+    "ip": ["127.0.0.1/32"],
+    "port": "1080-1082",
+    "outboundTag": "direct"
+  },
+  "freedom_outbound_settings": {
+    "domainStrategy": "UseIP",
+    "finalRules": [
+      { "action": "allow", "ip": ["127.0.0.1/32"], "port": "1080-1082" },
+      { "action": "block", "ip": ["geoip:private"] },
+      { "action": "allow" }
+    ]
+  }
+}

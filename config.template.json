@@ -1,0 +1,98 @@
+{
+  "log": {
+    "loglevel": "{{LOG_LEVEL}}"
+  },
+  "inbounds": [
+    {
+      "listen": "127.0.0.1",
+      "port": {{HTTP_PORT}},
+      "protocol": "http",
+      "settings": {}
+    },
+    {
+      "listen": "127.0.0.1",
+      "port": {{SOCKS_PORT}},
+      "protocol": "socks",
+      "settings": {
+        "udp": true
+      }
+    }
+  ],
+  "outbounds": [
+    {
+      "tag": "proxy",
+      "protocol": "vless",
+      "settings": {
+        "vnext": [
+          {
+            "address": "{{SERVER_ADDRESS}}",
+            "port": {{SERVER_PORT}},
+            "users": [
+              {
+                "id": "{{VLESS_UUID}}",
+                "encryption": "none",
+                "flow": "xtls-rprx-vision"
+              }
+            ]
+          }
+        ]
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "serverName": "{{REALITY_SERVER_NAME}}",
+          "fingerprint": "{{REALITY_FINGERPRINT}}",
+          "publicKey": "{{REALITY_PUBLIC_KEY}}",
+          "shortId": "{{REALITY_SHORT_ID}}",
+          "spiderX": "{{REALITY_SPIDER_X}}"
+        }
+      }
+    },
+    {
+      "tag": "direct",
+      "protocol": "freedom",
+      "settings": {
+        "domainStrategy": "UseIP"
+      }
+    }
+  ],
+  "routing": {
+    "domainStrategy": "AsIs",
+    "rules": [
+      {
+        "type": "field",
+        "domain": [
+          "domain:google.com",
+          "domain:googleapis.com",
+          "domain:gstatic.com",
+          "domain:googleusercontent.com",
+          "domain:gvt1.com",
+          "domain:gvt2.com",
+          "domain:antigravity.google",
+          "domain:withgoogle.com",
+          "domain:ipinfo.io",
+          "domain:pki.goog",
+          "domain:goog",
+          "domain:g.co",
+          "domain:ggpht.com",
+          "domain:google.dev",
+          "domain:youtube.com",
+          "domain:ytimg.com",
+          "domain:googlevideo.com",
+          "domain:1e100.net",
+          "domain:recaptcha.net",
+          "domain:gmail.com",
+          "domain:appspot.com",
+          "keyword:google"
+        ],
+        "outboundTag": "proxy"
+      },
+      {
+        "type": "field",
+        "network": "tcp,udp",
+        "outboundTag": "direct"
+      }
+    ]
+  }
+}

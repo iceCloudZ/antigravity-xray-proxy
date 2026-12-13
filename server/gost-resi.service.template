@@ -1,0 +1,15 @@
+[Unit]
+Description=gost residential egress 127.0.0.1:{{LOCAL_PORT}} -> {{UPSTREAM_HOST}}:{{UPSTREAM_PORT}}
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+EnvironmentFile=/etc/gost/resi.env
+ExecStart=/usr/local/bin/gost -L socks5://127.0.0.1:{{LOCAL_PORT}} -L http://127.0.0.1:{{HTTP_PORT}} -F http://${DECODO_USER}:${DECODO_PASS}@${DECODO_HOST}:{{UPSTREAM_PORT}}
+Restart=always
+RestartSec=3
+LimitNOFILE=65535
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target

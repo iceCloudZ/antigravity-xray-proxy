@@ -1,0 +1,10 @@
+.env
+config.json
+config.json.bak
+proxy-meta.json
+xray.exe
+wintun.dll
+geoip.dat
+geosite.dat
+*.log
+*.zip
